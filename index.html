@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Login</title>
+    <style>
+        body {
+            font-family: 'Inter', Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background: linear-gradient(135deg, #e0e0e0 0%, #fafafa 100%);
+        }
+
+        .login-container {
+            background: rgba(255, 255, 255, 0.85);
+            padding: 2rem 3rem;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+            backdrop-filter: blur(10px);
+            width: 320px;
+        }
+
+        h2 {
+            text-align: center;
+            margin-bottom: 1.5rem;
+            color: #333;
+        }
+
+        input[type="text"],
+        input[type="password"] {
+            width: 100%;
+            padding: 0.75rem;
+            margin: 0.5rem 0 1rem 0;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 1rem;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 0.75rem;
+            font-size: 1rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: transform 0.1s ease;
+        }
+
+        .btn:active {
+            transform: translateY(1px);
+        }
+
+        .btn-white {
+            background: #fff;
+            color: #111;
+            border: 2px solid #111;
+        }
+
+        .btn-black {
+            background: #111;
+            color: #fff;
+            border: 2px solid #fff;
+        }
+
+        .btn-white:hover {
+            background: #f0f0f0;
+        }
+
+        .btn-black:hover {
+            background: #222;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="login-container">
+        <h2>Login</h2>
+        <input type="text" id="roll" placeholder="Roll Number" required />
+        <input type="password" id="password" placeholder="Password" required />
+
+
+        <button class="btn btn-black" id="loginBtnBlack" style="margin-top:0.5rem;">Login (Black)</button>
+    </div>
+    <script src="config.js"></script>
+<script>
+        const apiUrl = `${CONFIG.BASE_URL}/auth/v1/login`;
+        async function login(event) {
+            event.preventDefault();
+            const roll = document.getElementById('roll').value.trim();
+            const password = document.getElementById('password').value;
+            if (!roll || !password) { alert('Enter roll and password'); return; }
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ roll, password })
+                });
+                const data = await response.json();
+                if (response.ok && data.access_token) {
+                    localStorage.setItem('access_token', data.access_token);
+                    // optional: store role/status if needed
+                    window.location.href = 'dashboard.html';
+                } else {
+                    alert(data.error || data.message || 'Login failed');
+                }
+            } catch (err) {
+                console.error(err);
+                alert('Network error');
+            }
+        }
+        
+        document.getElementById('loginBtnBlack').addEventListener('click', login);
+    </script>
+</body>
+
+</html>

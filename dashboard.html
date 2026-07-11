@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Attendance Dashboard</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap');
+
+        body {
+            margin: 0;
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            background: #fff;
+            color: #111;
+            padding-top: 2rem;
+        }
+
+        .card {
+            background: #fff;
+            border-radius: 0;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            padding: 2rem;
+            max-width: 500px;
+            width: 100%;
+        }
+        /* Mobile responsiveness */
+        @media (max-width: 480px) {
+            .card {
+                padding: 1rem;
+                max-width: 90%;
+            }
+            h1 {
+                font-size: 1.5rem;
+                margin-bottom: 1rem;
+            }
+            .field {
+                font-size: 0.9rem;
+                margin: 0.5rem 0;
+            }
+            .percentage-circle {
+                width: 90px;
+                height: 90px;
+                font-size: 1.2rem;
+            }
+            .logout {
+                padding: 0.4rem;
+                font-size: 0.9rem;
+            }
+        }
+        .percentage-circle {
+            width: 120px;
+            height: 120px;
+            border: 8px solid #ddd;
+            border-top: 8px solid #4caf50;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            color: #111;
+            margin: 0 auto;
+        }
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 1.5rem;
+            font-weight: 600;
+        }
+
+        .field {
+            margin: 0.75rem 0;
+            font-size: 1.1rem;
+        }
+
+        .label {
+            opacity: 0.8;
+        }
+
+        .value {
+            font-weight: 600;
+        }
+
+        .error {
+            color: #ff6b6b;
+            text-align: center;
+            margin-bottom: 1rem;
+        }
+
+        .logout {
+            margin-top: 1.5rem;
+            width: 100%;
+            padding: 0.5rem;
+            background: #ff4d4d;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .logout:hover {
+            background: #e04343;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="card" id="dashboard">
+        <h1>Attendance</h1>
+        <div id="error" class="error" style="display:none;"></div>
+        <div class="field"><span class="label">Roll Number:</span> <span class="value" id="roll"></span></div>
+        <div class="field"><div class="percentage-circle" id="percentageCircle"></div></div>
+        <div class="field"><span class="label">Message:</span> <span class="value" id="message"></span></div>
+        <div class="field"><span class="label">Action Value:</span> <span class="value" id="action"></span></div>
+
+        <button class="logout" id="logoutBtn">Logout</button>
+    </div>
+    <script src="config.js"></script>
+<script>
+        const apiUrl = `${CONFIG.BASE_URL}/attendence/v1/get_attendance`;
+        const token = localStorage.getItem('access_token');
+        if (!token) {
+            // No token – redirect to login page
+            window.location.href = 'index.html';
+        }
+        const headers = {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+        };
+        async function fetchAttendance() {
+            try {
+                const response = await fetch(apiUrl, { method: 'POST', headers });
+                const data = await response.json();
+                if (!response.ok) {
+                    showError(data.detail || data.message || 'Failed to load attendance');
+                    return;
+                }
+                // Populate UI with attendance data
+                document.getElementById('roll').textContent = data.roll_number;
+                // Update circular percentage display
+                const pct = data.percentage;
+                const pctCircle = document.getElementById('percentageCircle');
+                // Stop spinner animation and show percentage
+                pctCircle.style.animation = 'none';
+                pctCircle.style.border = 'none';
+                pctCircle.style.background = 'none';
+                pctCircle.textContent = `${pct}%`;
+                document.getElementById('message').textContent = data.message;
+                document.getElementById('action').textContent = data.action_value;
+
+
+            } catch (e) {
+                console.error(e);
+                showError('Network error – please try again later');
+            }
+        }
+        function showError(msg) {
+            const errEl = document.getElementById('error');
+            errEl.textContent = msg;
+            errEl.style.display = 'block';
+        }
+        document.getElementById('logoutBtn').addEventListener('click', () => {
+            localStorage.removeItem('access_token');
+            localStorage.removeItem('user_role');
+            localStorage.removeItem('user_status');
+            window.location.href = 'index.html';
+        });
+        fetchAttendance();
+    </script>
+</body>
+
+</html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+
+<body>
+
+</body>
+
+</html>
