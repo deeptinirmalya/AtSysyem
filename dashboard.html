@@ -20,14 +20,93 @@
             padding-top: 2rem;
         }
 
-        .card {
-            background: #fff;
-            border-radius: 0;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-            padding: 2rem;
-            max-width: 500px;
-            width: 100%;
-        }
+                .card {
+                        background: #fff;
+                        border-radius: 0;
+                        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+                        padding: 2rem;
+                        max-width: 500px;
+                        width: 100%;
+                }
+
+                /* From Uiverse.io by boryanakrasteva */
+                .input-container {
+                    width: 100%;
+                    position: relative;
+                    margin-bottom: 0.75rem;
+                }
+
+                .icon {
+                    position: absolute;
+                    right: 10px;
+                    top: calc(50% + 5px);
+                    transform: translateY(calc(-50% - 5px));
+                }
+
+                .input {
+                    width: 100%;
+                    height: 40px;
+                    padding: 10px;
+                    transition: .2s linear;
+                    border: 2.5px solid black;
+                    font-size: 14px;
+                    text-transform: uppercase;
+                    letter-spacing: 2px;
+                }
+
+                .input:focus {
+                    outline: none;
+                    border: 0.5px solid black;
+                    box-shadow: -5px -5px 0px black;
+                }
+
+                .input-container:hover > .icon {
+                    animation: anim 1s linear infinite;
+                }
+
+                @keyframes anim {
+                    0%,
+                    100% {
+                        transform: translateY(calc(-50% - 5px)) scale(1);
+                    }
+
+                    50% {
+                        transform: translateY(calc(-50% - 5px)) scale(1.1);
+                    }
+                }
+
+                .search-btn {
+                        display: inline-flex;
+                        align-items: center;
+                        gap: 8px;
+                        padding: 0.6rem 0.9rem;
+                        background: #111;
+                        color: #fff;
+                        border: none;
+                        border-radius: 6px;
+                        cursor: pointer;
+                        font-weight: 600;
+                }
+
+                .search-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+                .result-card {
+                        margin-top: 1rem;
+                        padding: 1rem;
+                        background: #f9f9f9;
+                        border-radius: 8px;
+                        box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+                }
+
+                .btn-spinner {
+                        width: 16px;
+                        height: 16px;
+                        border: 2px solid rgba(255,255,255,0.3);
+                        border-top-color: #fff;
+                        border-radius: 50%;
+                        animation: spin 0.8s linear infinite;
+                        display: inline-block;
+                }
         /* Mobile responsiveness */
         @media (max-width: 480px) {
             .card {
@@ -111,85 +190,125 @@
         .logout:hover {
             background: #e04343;
         }
+
+        /* Fixed position for logout button */
+        .logout.fixed {
+            position: fixed;
+            left: 16px;
+            bottom: 16px;
+            width: auto;
+            margin-top: 0;
+            padding: 0.5rem 0.75rem;
+            border-radius: 8px;
+            z-index: 1000;
+        }
+
+        @media (max-width: 480px) {
+            .logout.fixed { left: 10px; bottom: 10px; padding: 0.45rem 0.6rem; }
+        }
     </style>
 </head>
 
 <body>
-    <div class="card" id="dashboard">
-        <h1>Attendance</h1>
-        <div id="error" class="error" style="display:none;"></div>
-        <div class="field"><span class="label">Roll Number:</span> <span class="value" id="roll"></span></div>
-        <div class="field"><div class="percentage-circle" id="percentageCircle"></div></div>
-        <div class="field"><span class="label">Message:</span> <span class="value" id="message"></span></div>
-        <div class="field"><span class="label">Action Value:</span> <span class="value" id="action"></span></div>
+        <div class="card" id="dashboard">
+                <h1>Attendance</h1>
+                <div id="error" class="error" style="display:none;"></div>
 
-        <button class="logout" id="logoutBtn">Logout</button>
-    </div>
+                <!-- Search card: input + search button -->
+                <div id="searchArea">
+                        <div class="input-container">
+                            <input type="text" id="searchRoll" name="text" class="input" placeholder="search...">
+                            <span class="icon"> 
+                                <svg width="19px" height="19px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"> <path opacity="1" d="M14 5H20" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path> <path opacity="1" d="M14 8H17" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path> <path d="M21 11.5C21 16.75 16.75 21 11.5 21C6.25 21 2 16.75 2 11.5C2 6.25 6.25 2 11.5 2" stroke="#000" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path> <path opacity="1" d="M22 22L20 20" stroke="#000" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"></path> </g></svg>
+                            </span>
+                        </div>
+                        <button id="searchBtn" class="search-btn">Search</button>
+                </div>
+
+                <!-- Container where the fetched result card will be inserted -->
+                <div id="resultContainer"></div>
+
+                <button class="logout fixed" id="logoutBtn">Logout</button>
+        </div>
     <script src="config.js"></script>
 <script>
         const apiUrl = `${CONFIG.BASE_URL}/attendence/v1/get_attendance`;
         const token = localStorage.getItem('access_token');
         if (!token) {
-            // No token – redirect to login page
             window.location.href = 'index.html';
         }
         const headers = {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${token}`
         };
-        async function fetchAttendance() {
-            try {
-                const response = await fetch(apiUrl, { method: 'POST', headers });
-                const data = await response.json();
-                if (!response.ok) {
-                    showError(data.detail || data.message || 'Failed to load attendance');
-                    return;
-                }
-                // Populate UI with attendance data
-                document.getElementById('roll').textContent = data.roll_number;
-                // Update circular percentage display
-                const pct = data.percentage;
-                const pctCircle = document.getElementById('percentageCircle');
-                // Stop spinner animation and show percentage
-                pctCircle.style.animation = 'none';
-                pctCircle.style.border = 'none';
-                pctCircle.style.background = 'none';
-                pctCircle.textContent = `${pct}%`;
-                document.getElementById('message').textContent = data.message;
-                document.getElementById('action').textContent = data.action_value;
 
+        const searchBtn = document.getElementById('searchBtn');
+        const searchRollInput = document.getElementById('searchRoll');
+        const resultContainer = document.getElementById('resultContainer');
 
-            } catch (e) {
-                console.error(e);
-                showError('Network error – please try again later');
-            }
-        }
         function showError(msg) {
             const errEl = document.getElementById('error');
             errEl.textContent = msg;
             errEl.style.display = 'block';
         }
+
+        function clearError() {
+            const errEl = document.getElementById('error');
+            errEl.textContent = '';
+            errEl.style.display = 'none';
+        }
+
+        function createResultCard(data) {
+            const div = document.createElement('div');
+            div.className = 'result-card';
+            div.innerHTML = `
+                <div class="field"><span class="label">Roll Number:</span> <span class="value">${data.roll_number || ''}</span></div>
+                <div class="field"><span class="label">Percentage:</span> <span class="value">${data.percentage != null ? data.percentage + '%' : ''}</span></div>
+                <div class="field"><span class="label">Message:</span> <span class="value">${data.message || ''}</span></div>
+                <div class="field"><span class="label">Action Value:</span> <span class="value">${data.action_value || ''}</span></div>
+            `;
+            return div;
+        }
+
+        async function searchByRoll() {
+            clearError();
+            const roll = searchRollInput.value.trim();
+            if (!roll) { showError('Enter roll number'); return; }
+
+            const original = searchBtn.innerHTML;
+            try {
+                searchBtn.disabled = true;
+                searchBtn.innerHTML = '<span class="btn-spinner"></span> Searching...';
+                resultContainer.innerHTML = '';
+
+                const url = `${apiUrl}?roll_number=${encodeURIComponent(roll)}`;
+                const resp = await fetch(url, { method: 'GET', headers });
+                const data = await resp.json();
+                if (!resp.ok) {
+                    showError(data.detail || data.message || 'Search failed');
+                    return;
+                }
+                const card = createResultCard(data);
+                resultContainer.appendChild(card);
+            } catch (e) {
+                console.error(e);
+                showError('Network error – please try again later');
+            } finally {
+                searchBtn.disabled = false;
+                searchBtn.innerHTML = original;
+            }
+        }
+
+        searchBtn.addEventListener('click', searchByRoll);
+        searchRollInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') searchByRoll(); });
+
         document.getElementById('logoutBtn').addEventListener('click', () => {
             localStorage.removeItem('access_token');
             localStorage.removeItem('user_role');
             localStorage.removeItem('user_status');
             window.location.href = 'index.html';
         });
-        fetchAttendance();
     </script>
-</body>
-
-</html>
-<html lang="en">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
-</head>
-
-<body>
-
 </body>
 
 </html>
