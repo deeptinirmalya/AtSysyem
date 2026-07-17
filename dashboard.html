@@ -237,10 +237,6 @@
         if (!token) {
             window.location.href = 'index.html';
         }
-        const headers = {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`
-        };
 
         const searchBtn = document.getElementById('searchBtn');
         const searchRollInput = document.getElementById('searchRoll');
@@ -282,7 +278,11 @@
                 resultContainer.innerHTML = '';
 
                 const url = `${apiUrl}?roll_number=${encodeURIComponent(roll)}`;
-                const resp = await fetch(url, { method: 'GET', headers });
+                const reqHeaders = { 'Content-Type': 'application/json' };
+                const currentToken = localStorage.getItem('access_token');
+                if (currentToken) reqHeaders['Authorization'] = `Bearer ${currentToken}`;
+
+                const resp = await fetch(url, { method: 'GET', headers: reqHeaders });
                 const data = await resp.json();
                 if (!resp.ok) {
                     showError(data.detail || data.message || 'Search failed');
